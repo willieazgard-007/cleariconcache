@@ -1,0 +1,23 @@
+# Clear Icon Cache - Delphi XE3
+
+# build output (_Build.bat or the IDE recreates it)
+/DCU/
+*.dcu
+*.exe
+*.map
+*.rsm
+*.drc
+
+# IDE per-user files
+*.identcache
+*.local
+*.vlb
+*.dsk
+*.stat
+__history/
+__recovery/
+*.~*
+*.bak
+
+# Google Drive folder settings
+desktop.ini
