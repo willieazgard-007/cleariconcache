@@ -57,6 +57,8 @@ const
 
 procedure TfrmMain.FormCreate(Sender: TObject);
 begin
+  // the checkbox hint is long: keep it up long enough to read
+  Application.HintHidePause := 30000;
   memLog.Clear;
   Log('This computer runs ' + WindowsVersionText + '.');
   Log('Quick refresh is usually enough. Use Full rebuild if an icon still looks old.');

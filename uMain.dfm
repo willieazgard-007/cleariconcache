@@ -53,7 +53,18 @@ object frmMain: TfrmMain
     Top = 104
     Width = 576
     Height = 20
+    Hint =
+      'Only used by Full rebuild (Quick refresh ignores it).'#13#10#13#10'Not t' +
+      'icked: only program icons are cleared (desktop shortcuts,'#13#10'taskbar' +
+      ', Start menu). Your photo previews stay as they are.'#13#10#13#10'Ticked: ' +
+      'photo, video and PDF previews in File Explorer are'#13#10'cleared too. W' +
+      'indows makes new ones when you open those'#13#10'folders, so they may sh' +
+      'ow blank for a moment the first time.'#13#10#13#10'Tick it only when a pi' +
+      'cture shows the wrong preview.'#13#10'For a program icon, leave it untic' +
+      'ked.'
     Caption = 'Full rebuild: also delete the thumbnail cache (picture previews)'
+    ParentShowHint = False
+    ShowHint = True
     TabOrder = 2
   end
   object memLog: TMemo
