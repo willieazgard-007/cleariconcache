@@ -4,6 +4,8 @@ A small Windows 10 / 11 tool that makes Windows show **changed program icons** (
 
 Windows keeps copies of icons in a cache. When a program gets a new icon, shortcuts can keep showing the old one until that cache is refreshed. This tool does it in one click.
 
+![Clear Icon Cache window after a Quick refresh](Screenshot.png)
+
 ## Download
 
 Get **ClearIconCache_Setup_x.x.x.x.exe** from the [Releases](../../releases/latest) page and run it.
