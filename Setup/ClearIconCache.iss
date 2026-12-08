@@ -59,7 +59,8 @@ DefaultDirName={commonpf32}\{#MyAppName}
 DisableDirPage=yes
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
-LicenseFile=LICENCE.txt
+; the MIT licence in the project root (GitHub shows it there too)
+LicenseFile={#MyRootDir}\LICENSE
 
 ; Program Files needs an administrator
 PrivilegesRequired=admin
@@ -85,7 +86,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#MyRootDir}\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "LICENCE.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#MyRootDir}\LICENSE"; DestDir: "{app}"; DestName: "LICENCE.txt"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#MyAppName}";           Filename: "{app}\{#MyAppExeName}"

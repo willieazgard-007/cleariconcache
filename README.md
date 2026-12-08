@@ -32,4 +32,4 @@ Delphi XE3 (RAD Studio 10.0), VCL, Win32. No third-party components.
 
 ## Licence
 
-MIT, see [Setup/LICENCE.txt](Setup/LICENCE.txt).
+MIT, see [LICENSE](LICENSE).
