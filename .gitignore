@@ -21,3 +21,6 @@ __recovery/
 
 # Google Drive folder settings
 desktop.ini
+
+# installer output (_BuildSetup.bat recreates it)
+/Setup/Output/
