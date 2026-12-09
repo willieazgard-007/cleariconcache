@@ -7,7 +7,9 @@ unit uIconCache;
   Quick refresh  - ie4uinit.exe -show (Win10/11) or -ClearIconCache (older),
                    then tells Explorer that file icons have changed.
   Full rebuild   - closes Explorer, deletes the per-user icon cache files
-                   (and the thumbnail cache if asked), starts Explorer again.
+                   (and the thumbnail cache if asked), closes Windows Search and
+                   empties its AppIconCache (the icons of the Start menu search),
+                   starts Explorer again.
 
   Only files of the current user are touched, so no admin rights are needed.
   See https://superuser.com/questions/499078/refresh-icon-cache-without-rebooting }
@@ -191,8 +193,8 @@ begin
   end;
 end;
 
-{ explorer.exe processes of this user's session (other signed-in users are left alone) }
-function ExplorerPids: TPidArray;
+{ processes named AExeName in this user's session (other signed-in users are left alone) }
+function SessionPids(const AExeName: string): TPidArray;
 var
   Snap: THandle;
   Entry: TProcessEntry32;
@@ -208,7 +210,7 @@ begin
     Entry.dwSize := SizeOf(Entry);
     if Process32First(Snap,Entry) then
       repeat
-        if SameText(ExtractFileName(Entry.szExeFile),'explorer.exe') and
+        if SameText(ExtractFileName(Entry.szExeFile),AExeName) and
           ProcessIdToSessionId(Entry.th32ProcessID,Session) and (Session = MySession) then
           begin
             SetLength(Result,Length(Result) + 1);
@@ -218,6 +220,11 @@ begin
   finally
     CloseHandle(Snap);
   end;
+end;
+
+function ExplorerPids: TPidArray;
+begin
+  Result := SessionPids('explorer.exe');
 end;
 
 function ExplorerRunning: Boolean;
@@ -471,6 +478,121 @@ begin
   end;
 end;
 
+{ --- Windows Search: the icons of the Start menu search --- }
+
+const
+  // Windows Search keeps them here; before Windows 10 version 2004 it was part of Cortana
+  C_SEARCH_PACKAGES: array [0 .. 1] of string = ('Microsoft.Windows.Search_cw5n1h2txyewy',
+    'Microsoft.Windows.Cortana_cw5n1h2txyewy');
+  // the search process: SearchApp (Windows 10 2004 and later), SearchHost (Windows 11),
+  // SearchUI (older Windows 10); Windows starts it again when the Start menu or search opens
+  C_SEARCH_EXES: array [0 .. 2] of string = ('SearchApp.exe','SearchHost.exe','SearchUI.exe');
+
+{ ends the Windows Search process of this user so it lets go of its icon files }
+procedure StopSearch(ALog: TLogEvent);
+var
+  I,J,Count: Integer;
+  Pids: TPidArray;
+  H: THandle;
+begin
+  Count := 0;
+  for I := Low(C_SEARCH_EXES) to High(C_SEARCH_EXES) do
+    begin
+      Pids := SessionPids(C_SEARCH_EXES[I]);
+      for J := 0 to High(Pids) do
+        begin
+          H := OpenProcess(PROCESS_TERMINATE,False,Pids[J]);
+          if H <> 0 then
+            try
+              if TerminateProcess(H,1) then
+                Inc(Count);
+            finally
+              CloseHandle(H);
+            end;
+        end;
+    end;
+  if Count > 0 then
+    begin
+      DoLog(ALog,'Closed Windows Search (it starts again by itself).');
+      Pause(1000);
+    end;
+end;
+
+{ deletes every file and subfolder inside ADir (ADir itself stays); one log line
+  per file would be hundreds, so only the files that could not be deleted are named }
+procedure EmptyFolder(const ADir: string; ALog: TLogEvent; AUsers: TStrings;
+  var ADeleted,ASkipped: Integer);
+var
+  SR: TSearchRec;
+  Dirs,Files: TStringList;
+  S: string;
+begin
+  Dirs := TStringList.Create;
+  Files := TStringList.Create;
+  try
+    if FindFirst(ADir + '*',faAnyFile,SR) = 0 then
+      try
+        repeat
+          if (SR.Name = '.') or (SR.Name = '..') then
+            Continue;
+          if (SR.Attr and faDirectory) <> 0 then
+            Dirs.Add(ADir + SR.Name + '\')
+          else
+            Files.Add(ADir + SR.Name);
+        until FindNext(SR) <> 0;
+      finally
+        FindClose(SR);
+      end;
+    for S in Files do
+      begin
+        SetFileAttributes(PChar(S),FILE_ATTRIBUTE_NORMAL);
+        if Winapi.Windows.DeleteFile(PChar(S)) or (GetLastError = ERROR_FILE_NOT_FOUND) then
+          Inc(ADeleted)
+        else if DeleteCacheFile(S,ALog,AUsers) then // tries again, names who has it open
+          Inc(ADeleted)
+        else
+          Inc(ASkipped);
+      end;
+    for S in Dirs do
+      begin
+        EmptyFolder(S,ALog,AUsers,ADeleted,ASkipped);
+        RemoveDirectory(PChar(S)); // a folder with a skipped file in it stays
+      end;
+  finally
+    Files.Free;
+    Dirs.Free;
+  end;
+end;
+
+{ empties the AppIconCache of Windows Search (the folder itself stays) }
+procedure ClearSearchIcons(const ALocal: string; ALog: TLogEvent; AUsers: TStrings;
+  var ADeleted,ASkipped: Integer);
+var
+  I,Deleted,Skipped: Integer;
+  Dir: string;
+  Stopped: Boolean;
+begin
+  Stopped := False;
+  for I := Low(C_SEARCH_PACKAGES) to High(C_SEARCH_PACKAGES) do
+    begin
+      Dir := ALocal + 'Packages\' + C_SEARCH_PACKAGES[I] + '\LocalState\AppIconCache\';
+      if not DirectoryExists(Dir) then
+        Continue;
+      if not Stopped then
+        begin
+          DoLog(ALog,'Deleting the Start menu search icons (AppIconCache)...');
+          StopSearch(ALog);
+          Stopped := True;
+        end;
+      Deleted := 0;
+      Skipped := 0;
+      EmptyFolder(Dir,ALog,AUsers,Deleted,Skipped);
+      DoLog(ALog,Format('  deleted   %d search icon file(s)',[Deleted]));
+      Inc(ADeleted,Deleted);
+      Inc(ASkipped,Skipped);
+    end;
+end;
+
 procedure NotifyShell(ALog: TLogEvent);
 begin
   SHChangeNotify(SHCNE_ASSOCCHANGED,SHCNF_IDLIST,nil,nil);
@@ -530,6 +652,7 @@ begin
           DoLog(ALog,'Deleting the thumbnail cache files...');
           DeleteMatching(ExplorerDir,'thumbcache_*.db',ALog,Users,Deleted,Skipped);
         end;
+      ClearSearchIcons(Local,ALog,Users,Deleted,Skipped);
       DoLog(ALog,Format('%d file(s) deleted, %d skipped.',[Deleted,Skipped]));
     finally
       // always bring the taskbar and desktop back, whatever happened above

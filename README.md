@@ -16,7 +16,7 @@ It installs in `Program Files (x86)\Clear Icon Cache` with a Start menu shortcut
 | Button | What it does |
 | --- | --- |
 | **Quick refresh** | Asks Windows to refresh its icons (`ie4uinit.exe -show`) and tells Explorer that icons have changed. Nothing is closed. Usually enough. |
-| **Full rebuild...** | Closes Windows Explorer for a few seconds (taskbar and desktop disappear and come back), deletes the icon cache files and starts Explorer again. Use it when an icon still looks old after a Quick refresh. It asks before closing Explorer. |
+| **Full rebuild...** | Closes Windows Explorer for a few seconds (taskbar and desktop disappear and come back), deletes the icon cache files, clears the icons of the Start menu search (Windows Search's `AppIconCache`; Windows Search is closed for a moment and starts again by itself) and starts Explorer again. Use it when an icon still looks old after a Quick refresh. It asks before closing Explorer. |
 | **Also delete the thumbnail cache** (checkbox) | Only for Full rebuild: also clears the picture / video / PDF previews in File Explorer. Tick it only when a picture shows the wrong preview. |
 
 If another program keeps a cache file open, Full rebuild skips that file and names the program in the log. Close it and run Full rebuild again, or restart the computer.
