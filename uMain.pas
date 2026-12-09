@@ -55,11 +55,37 @@ const
   C_COLOR_WARN = $00B4E6FF;    // light orange
   C_COLOR_BUSY = $00F0E6D2;    // light blue
 
+{ the version of this exe, e.g. '1.1.0.0' (Project Options > Version Info); '' when it has none }
+function AppVersion: string;
+var
+  Size,Dummy: DWORD;
+  Buf: TBytes;
+  Info: PVSFixedFileInfo;
+  Len: UINT;
+begin
+  Result := '';
+  Size := GetFileVersionInfoSize(PChar(ParamStr(0)),Dummy);
+  if Size = 0 then
+    Exit;
+  SetLength(Buf,Size);
+  if GetFileVersionInfo(PChar(ParamStr(0)),0,Size,@Buf[0]) and
+    VerQueryValue(@Buf[0],'\',Pointer(Info),Len) then
+    Result := Format('%d.%d.%d.%d',[HiWord(Info.dwFileVersionMS),LoWord(Info.dwFileVersionMS),
+      HiWord(Info.dwFileVersionLS),LoWord(Info.dwFileVersionLS)]);
+end;
+
 procedure TfrmMain.FormCreate(Sender: TObject);
+var
+  Ver: string;
 begin
   // the checkbox hint is long: keep it up long enough to read
   Application.HintHidePause := 30000;
+  Ver := AppVersion;
+  if Ver <> '' then
+    Caption := 'Clear Icon Cache ' + Ver;
   memLog.Clear;
+  if Ver <> '' then
+    Log('Clear Icon Cache version ' + Ver + '.');
   Log('This computer runs ' + WindowsVersionText + '.');
   Log('Quick refresh is usually enough. Use Full rebuild if an icon still looks old.');
   SetStatus('Ready.',clBtnFace);
